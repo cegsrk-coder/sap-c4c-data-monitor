@@ -10,17 +10,20 @@ export type CountsResponse = {
   corporate: CountResult;
   contact: CountResult;
   businessAgreement: CountResult;
+  installationPoint: CountResult;
   total: number | null;
 };
 
 export async function GET() {
   try {
-    const [individual, corporate, contact, businessAgreement] = await Promise.all([
-      fetchCount(ENDPOINTS.individual),
-      fetchCount(ENDPOINTS.corporate),
-      fetchCount(ENDPOINTS.contact),
-      fetchCount(ENDPOINTS.businessAgreement),
-    ]);
+    const [individual, corporate, contact, businessAgreement, installationPoint] =
+      await Promise.all([
+        fetchCount(ENDPOINTS.individual),
+        fetchCount(ENDPOINTS.corporate),
+        fetchCount(ENDPOINTS.contact),
+        fetchCount(ENDPOINTS.businessAgreement),
+        fetchCount(ENDPOINTS.installationPoint),
+      ]);
 
     const total =
       individual.ok && corporate.ok && contact.ok
@@ -33,6 +36,7 @@ export async function GET() {
       corporate,
       contact,
       businessAgreement,
+      installationPoint,
       total,
     };
 

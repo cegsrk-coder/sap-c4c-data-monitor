@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { Building2, RefreshCw, User, LogOut, Activity, Contact, Handshake } from "lucide-react";
+import { Building2, RefreshCw, User, LogOut, Activity, Contact, Handshake, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { CountsResponse } from "@/app/api/counts/route";
 import { CountCard } from "./CountCard";
@@ -126,13 +126,22 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-4 sm:mt-5">
         <CountCard
-          label="Business Agreements"
+          label="Contract Accounts"
           description="UtilitiesBusinessAgreementCollection"
           icon={Handshake}
           result={data?.businessAgreement}
           isRefreshing={isRefreshing}
           accentClass="from-amber-500/25 to-orange-500/10"
           iconClass="text-amber-300"
+        />
+        <CountCard
+          label="Premises"
+          description="InstallationPointCollection"
+          icon={MapPin}
+          result={data?.installationPoint}
+          isRefreshing={isRefreshing}
+          accentClass="from-violet-500/25 to-indigo-500/10"
+          iconClass="text-violet-300"
         />
       </div>
 
