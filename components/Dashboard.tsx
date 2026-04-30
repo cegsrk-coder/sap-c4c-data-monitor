@@ -1,17 +1,48 @@
 "use client";
 
+import { useState } from "react";
 import useSWR from "swr";
-import { Building2, RefreshCw, User, LogOut, Activity, Contact, Handshake, MapPin } from "lucide-react";
+import {
+  Building2,
+  RefreshCw,
+  User,
+  LogOut,
+  Activity,
+  Contact,
+  Handshake,
+  MapPin,
+  AlertTriangle,
+  ShieldAlert,
+  CheckCircle2,
+  Clock,
+  Ban,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { CountsResponse } from "@/app/api/counts/route";
+import type { MessagesResponse } from "@/app/api/messages/route";
+import type { CountResult } from "@/lib/odata";
+import type { MessageCounts, MessageMonitorResult } from "@/lib/soapMonitor";
 import { CountCard } from "./CountCard";
 import { TotalCard } from "./TotalCard";
 import { RefreshIndicator } from "./RefreshIndicator";
 import { ThemeToggle } from "./ThemeToggle";
 
+function metricResult(
+  mm: MessageMonitorResult | undefined,
+  key: keyof MessageCounts,
+): CountResult | undefined {
+  if (!mm) return undefined;
+  if (!mm.ok) return { ok: false, error: mm.error, ms: mm.ms };
+  return { ok: true, value: mm.counts[key], ms: mm.ms };
+}
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 const REFRESH_MS = 5 * 60 * 1000;
 
-const fetcher = async (url: string): Promise<CountsResponse> => {
+async function jsonFetcher<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     if (res.status === 401) {
@@ -20,13 +51,23 @@ const fetcher = async (url: string): Promise<CountsResponse> => {
     throw new Error(`request failed: ${res.status}`);
   }
   return res.json();
-};
+}
 
 export default function Dashboard({ sapHost }: { sapHost: string }) {
   const router = useRouter();
-  const { data, error, isLoading, isValidating, mutate } = useSWR<CountsResponse>(
-    "/api/counts",
-    fetcher,
+  const [today] = useState(todayISO);
+  const [selectedDate, setSelectedDate] = useState<string>(today);
+
+  const counts = useSWR<CountsResponse>("/api/counts", jsonFetcher, {
+    refreshInterval: REFRESH_MS,
+    revalidateOnFocus: true,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
+
+  const messages = useSWR<MessagesResponse>(
+    `/api/messages?date=${selectedDate}`,
+    jsonFetcher,
     {
       refreshInterval: REFRESH_MS,
       revalidateOnFocus: true,
@@ -35,7 +76,20 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
     },
   );
 
-  const isRefreshing = isLoading || isValidating;
+  const data = counts.data;
+  const error = counts.error;
+  const isRefreshing =
+    counts.isLoading ||
+    counts.isValidating ||
+    messages.isLoading ||
+    messages.isValidating;
+
+  function refreshAll() {
+    counts.mutate();
+    messages.mutate();
+  }
+
+  const isToday = selectedDate === today;
 
   async function logout() {
     await fetch("/api/auth", { method: "DELETE" });
@@ -63,7 +117,7 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
           <ThemeToggle />
           <button
             type="button"
-            onClick={() => mutate()}
+            onClick={refreshAll}
             disabled={isRefreshing}
             className="h-9 px-3 rounded-lg border border-border bg-card/50 hover:bg-accent flex items-center gap-2 text-sm transition-colors disabled:opacity-50"
             title="Refresh now"
@@ -142,6 +196,85 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
           isRefreshing={isRefreshing}
           accentClass="from-violet-500/25 to-indigo-500/10"
           iconClass="text-violet-300"
+        />
+      </div>
+
+      <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xs uppercase tracking-widest text-muted-foreground">
+          Web Service Monitor
+        </h2>
+        <div className="flex items-center gap-2">
+          {isToday && (
+            <span className="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              Today
+            </span>
+          )}
+          <input
+            type="date"
+            value={selectedDate}
+            max={today}
+            onChange={(e) => setSelectedDate(e.target.value || today)}
+            className="dlm-date h-8 px-2 rounded-md bg-card/60 border border-border text-xs text-foreground num hover:bg-accent focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60"
+            aria-label="Select date for Web Service Monitor"
+          />
+          {!isToday && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(today)}
+              className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+              title="Reset to today"
+            >
+              Today
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+        <CountCard
+          label="Application Errors"
+          description="ApplicationErrorCount"
+          icon={AlertTriangle}
+          result={metricResult(messages.data?.result, "applicationError")}
+          isRefreshing={messages.isLoading || messages.isValidating}
+          accentClass="from-red-500/25 to-rose-500/10"
+          iconClass="text-red-300"
+        />
+        <CountCard
+          label="System Errors"
+          description="SystemErrorCount"
+          icon={ShieldAlert}
+          result={metricResult(messages.data?.result, "systemError")}
+          isRefreshing={messages.isLoading || messages.isValidating}
+          accentClass="from-rose-500/25 to-pink-500/10"
+          iconClass="text-rose-300"
+        />
+        <CountCard
+          label="Success"
+          description="SuccessMessageCount"
+          icon={CheckCircle2}
+          result={metricResult(messages.data?.result, "success")}
+          isRefreshing={messages.isLoading || messages.isValidating}
+          accentClass="from-emerald-500/25 to-teal-500/10"
+          iconClass="text-emerald-300"
+        />
+        <CountCard
+          label="Waiting"
+          description="WaitingMessageCount"
+          icon={Clock}
+          result={metricResult(messages.data?.result, "waiting")}
+          isRefreshing={messages.isLoading || messages.isValidating}
+          accentClass="from-amber-500/25 to-orange-500/10"
+          iconClass="text-amber-300"
+        />
+        <CountCard
+          label="Cancelled"
+          description="CancelledMessageCount"
+          icon={Ban}
+          result={metricResult(messages.data?.result, "cancelled")}
+          isRefreshing={messages.isLoading || messages.isValidating}
+          accentClass="from-slate-500/25 to-zinc-500/10"
+          iconClass="text-slate-300"
         />
       </div>
 

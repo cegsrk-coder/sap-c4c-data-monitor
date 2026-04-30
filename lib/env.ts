@@ -2,6 +2,8 @@ const REQUIRED = [
   "SAP_BASE_URL",
   "SAP_USERNAME",
   "SAP_PASSWORD",
+  "WSM_USERNAME",
+  "WSM_PASSWORD",
   "DASHBOARD_PASSWORD",
   "DASHBOARD_SESSION_SECRET",
 ] as const;
@@ -27,6 +29,12 @@ export const env = {
   },
   get SAP_PASSWORD() {
     return read("SAP_PASSWORD");
+  },
+  get WSM_USERNAME() {
+    return read("WSM_USERNAME");
+  },
+  get WSM_PASSWORD() {
+    return read("WSM_PASSWORD");
   },
   get DASHBOARD_PASSWORD() {
     return read("DASHBOARD_PASSWORD");

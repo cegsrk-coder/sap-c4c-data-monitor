@@ -79,4 +79,17 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1, "lnum" 1;
   }
+
+  .dlm-date {
+    color-scheme: dark;
+  }
+  .dlm-date::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+    filter: invert(1);
+    transition: opacity 0.15s ease;
+  }
+  .dlm-date::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
 }

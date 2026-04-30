@@ -16,14 +16,19 @@ export type CountsResponse = {
 
 export async function GET() {
   try {
-    const [individual, corporate, contact, businessAgreement, installationPoint] =
-      await Promise.all([
-        fetchCount(ENDPOINTS.individual),
-        fetchCount(ENDPOINTS.corporate),
-        fetchCount(ENDPOINTS.contact),
-        fetchCount(ENDPOINTS.businessAgreement),
-        fetchCount(ENDPOINTS.installationPoint),
-      ]);
+    const [
+      individual,
+      corporate,
+      contact,
+      businessAgreement,
+      installationPoint,
+    ] = await Promise.all([
+      fetchCount(ENDPOINTS.individual),
+      fetchCount(ENDPOINTS.corporate),
+      fetchCount(ENDPOINTS.contact),
+      fetchCount(ENDPOINTS.businessAgreement),
+      fetchCount(ENDPOINTS.installationPoint),
+    ]);
 
     const total =
       individual.ok && corporate.ok && contact.ok
