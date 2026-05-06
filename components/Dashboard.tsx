@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import {
   Building2,
@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Clock,
   Ban,
+  ChevronDown,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { CountsResponse } from "@/app/api/counts/route";
@@ -53,20 +54,58 @@ async function jsonFetcher<T>(url: string): Promise<T> {
   return res.json();
 }
 
-export default function Dashboard({ sapHost }: { sapHost: string }) {
+export type EnvironmentOption = { id: string; label: string; host: string };
+
+export default function Dashboard({
+  environments,
+}: {
+  environments: EnvironmentOption[];
+}) {
   const router = useRouter();
   const [today] = useState(todayISO);
   const [selectedDate, setSelectedDate] = useState<string>(today);
-
-  const counts = useSWR<CountsResponse>("/api/counts", jsonFetcher, {
-    refreshInterval: REFRESH_MS,
-    revalidateOnFocus: true,
-    revalidateOnReconnect: true,
-    keepPreviousData: true,
+  const [selectedEnvId, setSelectedEnvId] = useState<string>(() => {
+    const qa = environments.find((e) => e.id === "qa");
+    return qa?.id ?? environments[0]?.id ?? "dev";
   });
 
+  // Hydrate selected env from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("dlm-env");
+      if (stored && environments.some((e) => e.id === stored)) {
+        setSelectedEnvId(stored);
+      }
+    } catch {
+      // ignore
+    }
+  }, [environments]);
+
+  function changeEnv(id: string) {
+    setSelectedEnvId(id);
+    try {
+      localStorage.setItem("dlm-env", id);
+    } catch {
+      // ignore
+    }
+  }
+
+  const selectedEnv =
+    environments.find((e) => e.id === selectedEnvId) ?? environments[0];
+
+  const counts = useSWR<CountsResponse>(
+    `/api/counts?env=${selectedEnvId}`,
+    jsonFetcher,
+    {
+      refreshInterval: REFRESH_MS,
+      revalidateOnFocus: true,
+      revalidateOnReconnect: true,
+      keepPreviousData: true,
+    },
+  );
+
   const messages = useSWR<MessagesResponse>(
-    `/api/messages?date=${selectedDate}`,
+    `/api/messages?env=${selectedEnvId}&date=${selectedDate}`,
     jsonFetcher,
     {
       refreshInterval: REFRESH_MS,
@@ -103,7 +142,13 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
         <div>
           <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground mb-1">
             <Activity className="size-3.5" />
-            <span>SAP C4C · {sapHost}</span>
+            <span>
+              SAP C4C ·{" "}
+              <span className="text-foreground/80">
+                {selectedEnv?.label ?? "—"}
+              </span>{" "}
+              · {selectedEnv?.host ?? "—"}
+            </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">
             Data Load Monitor
@@ -114,6 +159,24 @@ export default function Dashboard({ sapHost }: { sapHost: string }) {
         </div>
 
         <div className="flex items-center gap-2">
+          {environments.length > 1 && (
+            <label className="relative">
+              <span className="sr-only">Environment</span>
+              <select
+                value={selectedEnvId}
+                onChange={(e) => changeEnv(e.target.value)}
+                className="h-9 pl-3 pr-8 rounded-lg border border-border bg-card/50 hover:bg-accent text-sm text-foreground appearance-none cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60"
+                aria-label="Select environment"
+              >
+                {environments.map((envOpt) => (
+                  <option key={envOpt.id} value={envOpt.id}>
+                    {envOpt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="size-4 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            </label>
+          )}
           <ThemeToggle />
           <button
             type="button"

@@ -3,12 +3,14 @@ import {
   fetchMessageMonitor,
   type MessageMonitorResult,
 } from "@/lib/soapMonitor";
+import { getEnvironment } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export type MessagesResponse = {
   fetchedAt: string;
+  environmentId: string;
   result: MessageMonitorResult;
 };
 
@@ -20,9 +22,12 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
-  const result = await fetchMessageMonitor(date);
+  const envId = req.nextUrl.searchParams.get("env") ?? undefined;
+  const environment = getEnvironment(envId);
+  const result = await fetchMessageMonitor(environment.baseUrl, date);
   const body: MessagesResponse = {
     fetchedAt: new Date().toISOString(),
+    environmentId: environment.id,
     result,
   };
   return NextResponse.json(body, {

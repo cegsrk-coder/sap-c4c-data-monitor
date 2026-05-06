@@ -1,5 +1,4 @@
 const REQUIRED = [
-  "SAP_BASE_URL",
   "SAP_USERNAME",
   "SAP_PASSWORD",
   "WSM_USERNAME",
@@ -20,10 +19,54 @@ function read(key: RequiredKey): string {
   return v;
 }
 
+export type Environment = { id: string; label: string; baseUrl: string; host: string };
+
+const ENV_DEFINITIONS: Array<{ id: string; label: string; varName: string }> = [
+  { id: "dev", label: "Dev", varName: "SAP_BASE_URL_DEV" },
+  { id: "qa", label: "QA", varName: "SAP_BASE_URL_QA" },
+  { id: "uat", label: "UAT", varName: "SAP_BASE_URL_UAT" },
+  { id: "prod", label: "Prod", varName: "SAP_BASE_URL_PROD" },
+];
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+export function getEnvironments(): Environment[] {
+  const list: Environment[] = [];
+  for (const def of ENV_DEFINITIONS) {
+    const raw = process.env[def.varName];
+    if (!raw || raw.trim() === "") continue;
+    const baseUrl = raw.replace(/\/$/, "");
+    list.push({ id: def.id, label: def.label, baseUrl, host: hostOf(baseUrl) });
+  }
+  // Backwards compat: if no per-env vars are set, fall back to legacy SAP_BASE_URL.
+  if (list.length === 0) {
+    const legacy = process.env.SAP_BASE_URL;
+    if (legacy && legacy.trim() !== "") {
+      const baseUrl = legacy.replace(/\/$/, "");
+      list.push({ id: "default", label: "Default", baseUrl, host: hostOf(baseUrl) });
+    }
+  }
+  if (list.length === 0) {
+    throw new Error(
+      "No SAP environments configured. Set at least SAP_BASE_URL_DEV in .env.local",
+    );
+  }
+  return list;
+}
+
+export function getEnvironment(id: string | null | undefined): Environment {
+  const envs = getEnvironments();
+  if (!id) return envs[0];
+  return envs.find((e) => e.id === id) ?? envs[0];
+}
+
 export const env = {
-  get SAP_BASE_URL() {
-    return read("SAP_BASE_URL").replace(/\/$/, "");
-  },
   get SAP_USERNAME() {
     return read("SAP_USERNAME");
   },
@@ -41,12 +84,5 @@ export const env = {
   },
   get DASHBOARD_SESSION_SECRET() {
     return read("DASHBOARD_SESSION_SECRET");
-  },
-  get SAP_HOST() {
-    try {
-      return new URL(read("SAP_BASE_URL")).host;
-    } catch {
-      return read("SAP_BASE_URL");
-    }
   },
 };

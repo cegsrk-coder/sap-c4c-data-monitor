@@ -46,6 +46,7 @@ function extractInt(xml: string, tag: string): number | null {
 }
 
 export async function fetchMessageMonitor(
+  baseUrl: string,
   dateOverride?: string,
 ): Promise<MessageMonitorResult> {
   const start = Date.now();
@@ -53,7 +54,7 @@ export async function fetchMessageMonitor(
     dateOverride && /^\d{4}-\d{2}-\d{2}$/.test(dateOverride)
       ? dateOverride
       : todayISO();
-  const url = `${env.SAP_BASE_URL}${PATH}`;
+  const url = `${baseUrl}${PATH}`;
   const auth = Buffer.from(`${env.WSM_USERNAME}:${env.WSM_PASSWORD}`).toString(
     "base64",
   );

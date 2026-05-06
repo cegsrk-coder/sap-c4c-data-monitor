@@ -21,9 +21,12 @@ function basicAuthHeader(): string {
   return `Basic ${token}`;
 }
 
-export async function fetchCount(path: string): Promise<CountResult> {
+export async function fetchCount(
+  baseUrl: string,
+  path: string,
+): Promise<CountResult> {
   const start = Date.now();
-  const url = `${env.SAP_BASE_URL}${path}`;
+  const url = `${baseUrl}${path}`;
   try {
     const res = await fetch(url, {
       headers: {
