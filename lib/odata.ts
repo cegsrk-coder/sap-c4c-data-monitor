@@ -12,6 +12,8 @@ export const ENDPOINTS = {
     "/sap/c4c/odata/v1/contactaccount/UtilitiesBusinessAgreementCollection/$count",
   installationPoint:
     "/sap/c4c/odata/v1/installationpoint/InstallationPointCollection/$count",
+  businessPartnerRelationship:
+    "/sap/c4c/odata/v1/businesspartnerrelationship/BusinessPartnerRelationshipCollection/$count",
 } as const;
 
 export type EndpointKey = keyof typeof ENDPOINTS;

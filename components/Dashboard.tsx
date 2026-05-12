@@ -17,6 +17,7 @@ import {
   Clock,
   Ban,
   ChevronDown,
+  Users2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { CountsResponse } from "@/app/api/counts/route";
@@ -259,6 +260,15 @@ export default function Dashboard({
           isRefreshing={isRefreshing}
           accentClass="from-violet-500/25 to-indigo-500/10"
           iconClass="text-violet-300"
+        />
+        <CountCard
+          label="BP Relationships"
+          description="BusinessPartnerRelationshipCollection"
+          icon={Users2}
+          result={data?.businessPartnerRelationship}
+          isRefreshing={isRefreshing}
+          accentClass="from-sky-500/25 to-cyan-500/10"
+          iconClass="text-sky-300"
         />
       </div>
 
